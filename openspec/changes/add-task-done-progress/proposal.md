@@ -5,6 +5,7 @@ La lista del equipo responde «quién está en qué», pero no «cuánto llevamo
 ## What Changes
 
 - **Un indicador de avance encima del listado** en la pantalla de tareas, con el recuento y el porcentaje de tareas en estado «done»: por ejemplo, «15 de 20 tareas hechas · 75 %».
+- **Con una barra de progreso debajo del texto**, que se llena con el mismo porcentaje que se lee. Viene del catálogo (`Progress` de shadcn/ui, que se trae con la CLI y no se escribe a mano) y usa los tokens de color del tema, sin colores propios.
 - **La cifra es del espacio entero, no de las filas visibles.** La API no tiene ningún alcance que mezcle las hechas con el resto (requisito *Una sola lista compartida del espacio*). Si el cálculo saliera de las filas en pantalla, daría siempre 0 % en la vista por defecto, en «Pendiente» y en «En curso», y 100 % en «Hecho». Por eso se calcula sobre todas las tareas del espacio (pendientes, en curso y hechas), y es la misma cifra con cualquier filtro. Esta interpretación la ha elegido quien encarga el cambio.
 - **No aparece cuando no hay tareas a la vista.** Si la lista no enseña ninguna fila, sea cual sea la razón, el indicador no se muestra. Eso cubre la carga, el filtro inválido, el filtro válido sin resultados, «no queda nada abierto» y el espacio vacío.
 - **Nunca miente.** Si no se puede saber alguno de los dos números, no se enseña nada; no se muestra una cifra parcial. Además, el porcentaje no dice «100 %» mientras quede algo abierto, ni «0 %» si hay alguna hecha.
@@ -13,7 +14,7 @@ La lista del equipo responde «quién está en qué», pero no «cuánto llevamo
 
 ### Fuera de alcance, y a propósito
 
-- **Ni barra de progreso ni gráfico.** Se pide recuento y porcentaje. El catálogo de `src/components/ui/` tampoco tiene un componente de progreso, y traerlo sería otra decisión de diseño.
+- **Ningún gráfico más allá de la barra.** Ni histórico, ni reparto por estado, ni nada que haya que leer como una gráfica.
 - **Ningún desglose por persona ni por estado.** El estado es la única dimensión de la lista y no hay señales de actividad por persona (requisito *Una sola vista de tareas, sin señales de presencia*). El indicador es una sola cifra del equipo.
 - **No es una lista viva.** Lo que hagan otras personas solo se refleja al volver a cargar la pantalla, igual que la propia lista.
 - **No cambia ningún requisito existente.** Las hechas siguen fuera de la vista por defecto: el indicador las cuenta, no las enseña.
@@ -31,7 +32,7 @@ Ninguna. El indicador es comportamiento de la pantalla de la lista de tareas, no
 
 ## Impact
 
-**Frontend.** `src/pages/tasks-page.tsx` (cargar los dos recuentos, mantenerlos al día en `handleCreate` y `handleChangeStatus`, y pintar el indicador entre el filtro y la lista). También un componente nuevo en `src/components/` que solo pinta la cifra, compuesto con tokens del sistema de diseño y sin clases de paleta cruda. `src/lib/api.ts` no cambia: `listTasks` ya admite el estado.
+**Frontend.** `src/pages/tasks-page.tsx` (cargar los dos recuentos, mantenerlos al día en `handleCreate` y `handleChangeStatus`, y pintar el indicador entre el filtro y la lista). También un componente nuevo en `src/components/` que solo pinta la cifra y la barra, compuesto con tokens del sistema de diseño y sin clases de paleta cruda. El catálogo `src/components/ui/` gana `progress.tsx`, generado con `npx shadcn@latest add progress`. No añade dependencias, porque `radix-ui` ya trae el primitivo. `src/lib/api.ts` no cambia: `listTasks` ya admite el estado.
 
 **Backend.** Ninguno.
 

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { AlertCircleIcon, InfoIcon, Loader2Icon } from 'lucide-react'
 import * as api from '@/lib/api'
@@ -7,6 +7,7 @@ import { useAuth } from '@/auth/use-auth'
 import { useAuthForm } from '@/auth/use-auth-form'
 import { TaskItem } from '@/components/task-item'
 import { TaskFilter } from '@/components/task-filter'
+import { TaskProgress } from '@/components/task-progress'
 import { FieldError } from '@/components/field-error'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -19,6 +20,15 @@ import {
   type Task,
   type TaskStatus,
 } from '@/lib/types'
+import { applyStatusChange, type TaskCounts } from '@/lib/task-progress'
+
+/**
+ * Los recuentos del indicador de avance, marcados con la carga de la que
+ * salieron. La marca es lo que permite deshacer un ajuste local solo sobre los
+ * mismos números a los que se aplicó: si entre medias se han vuelto a pedir al
+ * servidor, restar de los nuevos los dejaría descuadrados en una tarea.
+ */
+type LoadedCounts = TaskCounts & { load: number }
 
 const FIELDS = ['title'] as const
 
@@ -45,6 +55,11 @@ export function TasksPage() {
   // Cuántas tareas hechas hay, para distinguir «el espacio está vacío» de
   // «no queda nada abierto». Solo se resuelve cuando hace falta.
   const [doneCount, setDoneCount] = useState<number | null>(null)
+  // El avance del espacio entero, no de la vista: abiertas y hechas, cada una
+  // con su propia petición. `null` mientras no estén las dos, y también si
+  // alguna falla — sin los dos números no hay cifra que enseñar.
+  const [counts, setCounts] = useState<LoadedCounts | null>(null)
+  const countsLoad = useRef(0)
   const [title, setTitle] = useState('')
   const [statusError, setStatusError] = useState<string | null>(null)
   // Lo que una acción mía se ha llevado fuera de la vista actual. No es un
@@ -76,8 +91,22 @@ export function TasksPage() {
     setLoadError(null)
     setInvalidFilter(null)
     setDoneCount(null)
+    setCounts(null)
     setNotice(null)
     setStatusError(null)
+
+    // Los recuentos van aparte de la vista y no la sustituyen: la vista sigue
+    // pidiendo su alcance al servidor, que es quien decide si un estado existe.
+    // Se piden en cada carga, así que nunca son más viejos que las filas.
+    const load = ++countsLoad.current
+    Promise.all([api.listTasks(token), api.listTasks(token, 'done')])
+      .then(([open, done]) => {
+        if (!cancelled) {
+          setCounts({ open: open.length, done: done.length, load })
+        }
+      })
+      // Sin un `catch(() => [])` a propósito: un fallo no es «cero hechas».
+      .catch(() => {})
 
     api
       .listTasks(token, statusParam ?? undefined)
@@ -136,8 +165,18 @@ export function TasksPage() {
 
     setNotice(null)
 
+    // Los recuentos sobre los que se sumará. Si cuando conteste ya se han
+    // vuelto a pedir, los nuevos dirán por sí mismos si la cuentan o no.
+    const base = counts
+
     return submit(async () => {
       const created = await api.createTask({ title }, token)
+      // Toda tarea nace pendiente: suma una abierta.
+      setCounts((current) =>
+        current && base && current.load === base.load
+          ? { ...current, open: current.open + 1 }
+          : current,
+      )
       // La API devuelve la lista con las más recientes primero, así que la
       // recién creada entra por arriba. Sin recargar ni volver a pedirla.
       setTasks((current) => [created, ...(current ?? [])])
@@ -158,6 +197,12 @@ export function TasksPage() {
       if (!token || task.status === status || pendingIds.has(task.id)) return
 
       const previousStatus = task.status
+      // Los recuentos a los que se aplica el ajuste. La vuelta atrás solo se
+      // hace sobre esos mismos: si no se llegó a aplicar (aún no habían
+      // llegado) o se han vuelto a pedir, no hay nada que deshacer.
+      const base = counts
+      const sameLoad = (current: LoadedCounts | null) =>
+        current !== null && base !== null && current.load === base.load
 
       // El estado se pinta antes de que conteste el servidor: esperar a la red
       // no es «de inmediato». Si la petición falla, la fila vuelve al estado
@@ -167,6 +212,14 @@ export function TasksPage() {
           current?.map((item) =>
             item.id === task.id ? { ...item, status } : item,
           ) ?? current,
+      )
+      setCounts((current) =>
+        current && sameLoad(current)
+          ? {
+              ...current,
+              ...applyStatusChange(current, previousStatus, status),
+            }
+          : current,
       )
       setPendingIds((current) => new Set(current).add(task.id))
       setStatusError(null)
@@ -192,6 +245,14 @@ export function TasksPage() {
               item.id === task.id ? { ...item, status: previousStatus } : item,
             ) ?? current,
         )
+        setCounts((current) =>
+          current && sameLoad(current)
+            ? {
+                ...current,
+                ...applyStatusChange(current, status, previousStatus),
+              }
+            : current,
+        )
         setNotice(null)
         setStatusError(
           `No se ha podido cambiar el estado. ${
@@ -206,7 +267,7 @@ export function TasksPage() {
         })
       }
     },
-    [matchesFilter, pendingIds, token],
+    [counts, matchesFilter, pendingIds, token],
   )
 
   // Lo que se pinta no es lo que trajo la API sino lo que sigue cumpliendo el
@@ -323,16 +384,30 @@ export function TasksPage() {
             </AlertDescription>
           </Alert>
         ) : visibleTasks.length > 0 ? (
-          <ul className="bg-background divide-y rounded-lg border">
-            {visibleTasks.map((task) => (
-              <TaskItem
-                key={task.id}
-                task={task}
-                onChangeStatus={handleChangeStatus}
-                isBusy={pendingIds.has(task.id)}
+          // El avance va dentro de esta rama a propósito: solo existe cuando
+          // hay filas, así que sale y entra con la lista sin una condición
+          // propia que pueda desincronizarse de ella.
+          <>
+            {/* Con filas a la vista el total no debería ser cero, pero vista y
+                recuentos son peticiones distintas y alguien puede crear una
+                tarea entre ambas: sin total no hay porcentaje que dar. */}
+            {counts && counts.open + counts.done > 0 && (
+              <TaskProgress
+                done={counts.done}
+                total={counts.open + counts.done}
               />
-            ))}
-          </ul>
+            )}
+            <ul className="bg-background divide-y rounded-lg border">
+              {visibleTasks.map((task) => (
+                <TaskItem
+                  key={task.id}
+                  task={task}
+                  onChangeStatus={handleChangeStatus}
+                  isBusy={pendingIds.has(task.id)}
+                />
+              ))}
+            </ul>
+          </>
         ) : statusParam ? (
           // Segundo final: el filtro es válido y ahora mismo no hay nada en
           // ese estado. Es una respuesta legítima, no un fallo.

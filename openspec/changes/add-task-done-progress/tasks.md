@@ -2,14 +2,15 @@
 
 ## 1. Las reglas de la cifra, como funciones puras
 
-- [ ] 1.1 Crear `src/lib/task-progress.ts` con `donePercent(done, total)`: redondeo al entero, como mucho 99 si `done < total` y como mínimo 1 si `done > 0` (decisión 4). Verificar que `npm run build` pasa y, con un script del scratchpad ejecutado con `node` que importe el fichero, que da 99 para 199/200, 1 para 1/200, 67 para 2/3, 100 para 1/1 y 0 para 0/1
-- [ ] 1.2 Añadir en ese mismo fichero `applyStatusChange(counts, from, to)`: suma o resta una hecha y una abierta solo cuando el cambio entra en `done` o sale de él (decisión 3). Verificar con `npm run build` y, con el mismo script, sus tres casos (entrar en hecho, salir de hecho, moverse entre abiertos), y que aplicar `to → from` deshace exactamente `from → to`
+- [x] 1.1 Crear `src/lib/task-progress.ts` con `donePercent(done, total)`: redondeo al entero, como mucho 99 si `done < total` y como mínimo 1 si `done > 0` (decisión 4). Verificar que `npm run build` pasa y, con un script del scratchpad ejecutado con `node` que importe el fichero, que da 99 para 199/200, 1 para 1/200, 67 para 2/3, 100 para 1/1 y 0 para 0/1
+- [x] 1.2 Añadir en ese mismo fichero `applyStatusChange(counts, from, to)`: suma o resta una hecha y una abierta solo cuando el cambio entra en `done` o sale de él (decisión 3). Verificar con `npm run build` y, con el mismo script, sus tres casos (entrar en hecho, salir de hecho, moverse entre abiertos), y que aplicar `to → from` deshace exactamente `from → to`
 
 ## 2. El componente que pinta la cifra
 
-- [ ] 2.1 Crear `src/components/task-progress.tsx` con props `{ done, total }`, que pinta «N de M tareas hechas · P %» usando `donePercent`, en singular cuando `total === 1` y con espacio de no separación antes de `%` (decisión 6). Verificar con `npm run build` y `npm run lint`
-- [ ] 2.2 Dibujarlo solo con tokens del sistema de diseño (`text-muted-foreground`, `text-foreground`, `font-medium`), sin barra de progreso y sin región `aria-live`. Verificar que una búsqueda de hexadecimales y de clases de paleta cruda (`bg-blue-600` y similares) en `src/` sigue dando cero resultados
-- [ ] 2.3 Añadir `components/task-progress.tsx` y `lib/task-progress.ts` a la lista de ficheros del frontend en `docs/capabilities/tasks/README.md`. Verificar que los enlaces relativos del README apuntan a ficheros que existen
+- [x] 2.1 Crear `src/components/task-progress.tsx` con props `{ done, total }`, que pinta «N de M tareas hechas · P %» usando `donePercent`, en singular cuando `total === 1` y con espacio de no separación antes de `%` (decisión 6). Verificar con `npm run build` y `npm run lint`
+- [x] 2.2 Dibujarlo solo con tokens del sistema de diseño (`text-muted-foreground`, `text-foreground`, `font-medium`), sin región `aria-live`. Verificar que una búsqueda de hexadecimales y de clases de paleta cruda (`bg-blue-600` y similares) en `src/` sigue dando cero resultados
+- [x] 2.3 Traer `Progress` al catálogo con `npx shadcn@latest add progress` y pintarlo bajo el texto con `value={donePercent(done, total)}` y `aria-labelledby` apuntando al texto (decisión 6). Verificar con `git status` que solo aparece `src/components/ui/progress.tsx`, sin cambios en `package.json`, `index.css` ni `components.json`, y que `npm run build` pasa
+- [x] 2.4 Añadir `components/task-progress.tsx`, `components/ui/progress.tsx` y `lib/task-progress.ts` a la lista de ficheros del frontend en `docs/capabilities/tasks/README.md`. Verificar que los enlaces relativos del README apuntan a ficheros que existen
 
 ## 3. Cargar los recuentos sin tocar la llamada de la vista
 
@@ -33,7 +34,7 @@
 
 ## 6. Cierre
 
-- [ ] 6.1 Pasar `npm run lint` y `npm run build` en `frontend/` sin errores ni avisos nuevos
+- [x] 6.1 Pasar `npm run lint` y `npm run build` en `frontend/` sin errores ni avisos nuevos
 - [ ] 6.2 Recorrer una vez seguida todos los escenarios del delta de `specs/tasks/spec.md` con dos cuentas abiertas a la vez, y confirmar además *Lo de otras personas espera a recargar* y *Una cifra del equipo, no de cada uno*
 
 ## Workflow follow-up

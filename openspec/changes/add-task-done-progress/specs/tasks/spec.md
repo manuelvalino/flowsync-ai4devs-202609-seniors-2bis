@@ -130,3 +130,27 @@ La interfaz SHALL actualizar el indicador en el acto cuando quien mira cambie el
 
 - **WHEN** otra persona marca una tarea como hecha mientras se tiene la lista abierta
 - **THEN** el indicador no cambia hasta que se vuelve a cargar la lista
+
+### Requirement: La barra dice lo mismo que la cifra
+
+La interfaz SHALL acompañar el texto del indicador de avance con una barra de progreso que se llene con el mismo porcentaje que se lee, con su mismo redondeo. La barra SHALL aparecer y desaparecer a la vez que el texto, y SHALL anunciarse a las tecnologías de asistencia como una barra de progreso con nombre y con ese mismo valor.
+
+#### Scenario: Barra y texto coinciden
+
+- **WHEN** el indicador dice «15 de 20 tareas hechas · 75 %»
+- **THEN** la barra está llena en sus tres cuartas partes
+
+#### Scenario: La barra tampoco se llena antes de tiempo
+
+- **WHEN** el espacio tiene 199 tareas hechas de 200
+- **THEN** la barra marca 99 %, no aparece llena, y su valor anunciado es 99
+
+#### Scenario: Sin texto no hay barra
+
+- **WHEN** la lista no muestra ninguna fila, sea cual sea la razón
+- **THEN** no aparece ni el texto del indicador ni la barra
+
+#### Scenario: La barra se oye
+
+- **WHEN** se recorre la pantalla con un lector de pantalla
+- **THEN** la barra se anuncia como barra de progreso, con el nombre del indicador y el mismo porcentaje que el texto
