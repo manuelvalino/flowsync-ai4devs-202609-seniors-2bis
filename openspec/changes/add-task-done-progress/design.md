@@ -50,6 +50,7 @@ Una función pura, `applyStatusChange(counts, from, to)`, devuelve los recuentos
 - `handleChangeStatus` la aplica junto al cambio optimista de la fila. Si el servidor falla, aplica la inversa (`to → from`) en el mismo `catch` que revierte la fila.
 - `handleCreate` suma una abierta cuando la creación responde bien. Toda tarea nace pendiente (*La tarea nace pendiente*).
 - Si los recuentos son `null` (aún no han llegado o han fallado), las dos funciones no hacen nada sobre ellos. No se inventa una base desde la que sumar.
+- **Cada ajuste va atado a la carga de recuentos sobre la que se aplicó.** La fila se revierte a un valor absoluto (`previousStatus`), pero la cifra se revierte con un delta inverso, y eso solo es correcto sobre los mismos números que recibieron el delta de ida. Cada carga de recuentos lleva un identificador (un `useRef` que se incrementa). `handleChangeStatus` guarda el de la carga a la que aplicó la ida, y el `catch` aplica la inversa solo si se aplicó la ida y esa carga sigue siendo la vigente. `handleCreate` suma solo si la carga vigente es la misma que al enviar. Hay dos casos en los que, sin esto, la cifra se quedaría desfasada en una tarea: marcar algo con los recuentos aún en `null` y que el `PATCH` falle cuando ya han llegado, y cambiar de filtro con un `PATCH` en vuelo, que recarga los recuentos del servidor y deja que el `catch` reste de números que nunca tuvieron el cambio.
 
 **Alternativa descartada:** volver a pedir los recuentos tras cada acción. Es más simple de razonar, pero hace esperar a la red donde la fila ya se ha movido al instante, y la cifra iría por detrás de lo que se ve.
 
@@ -76,7 +77,7 @@ Podría salir de los recuentos nuevos, pero hoy trata un fallo como cero. Unific
 - **El indicador puede aparecer un instante después que la lista**, si los recuentos tardan más que la vista, y empujar el listado unos píxeles hacia abajo. → Aceptado. Esperar a las tres peticiones para pintar la lista retrasaría lo importante por lo secundario.
 - **La regla de qué cuenta como hecha queda escrita en el cliente** (`'done'` en `applyStatusChange`). → El catálogo de estados es fijo por requisito (*Tres estados fijos*). Si alguna vez cambiara, esta función es uno de los sitios que habría que revisar, junto con `DEFAULT_LIST_STATUSES`.
 - **Cifra y filas pueden discrepar** si otra persona cambia algo entre las peticiones. → Es una foto de la carga, igual que la lista. La spec lo declara (*Lo de otras personas espera a recargar*).
-- **Sin tests automáticos.** → Verificación manual escenario por escenario, más `npm run build` (typecheck) y `npm run lint`. Las funciones de la decisión 4 se pueden probar a mano en la consola del navegador o con valores fijos.
+- **Sin tests automáticos.** → Verificación manual escenario por escenario, más `npm run build` (typecheck) y `npm run lint`. Las funciones puras se pueden comprobar con valores fijos desde un script de fuera del repo que importe `src/lib/task-progress.ts`: Node 24 ejecuta TypeScript quitando los tipos, siempre que el fichero use solo `import type` y nada propio de TS como `enum`.
 
 ## Migration Plan
 

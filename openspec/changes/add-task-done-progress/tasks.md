@@ -2,8 +2,8 @@
 
 ## 1. Las reglas de la cifra, como funciones puras
 
-- [ ] 1.1 Crear `src/lib/task-progress.ts` con `donePercent(done, total)`: redondeo al entero, como mucho 99 si `done < total` y como mínimo 1 si `done > 0` (decisión 4). Verificar que `npm run build` pasa y que da 99 para 199/200, 1 para 1/200, 67 para 2/3, 100 para 1/1 y 0 para 0/1
-- [ ] 1.2 Añadir en ese mismo fichero `applyStatusChange(counts, from, to)`: suma o resta una hecha y una abierta solo cuando el cambio entra en `done` o sale de él (decisión 3). Verificar con `npm run build` y repasando sus tres casos (entrar en hecho, salir de hecho, moverse entre abiertos), y que aplicar `to → from` deshace exactamente `from → to`
+- [ ] 1.1 Crear `src/lib/task-progress.ts` con `donePercent(done, total)`: redondeo al entero, como mucho 99 si `done < total` y como mínimo 1 si `done > 0` (decisión 4). Verificar que `npm run build` pasa y, con un script del scratchpad ejecutado con `node` que importe el fichero, que da 99 para 199/200, 1 para 1/200, 67 para 2/3, 100 para 1/1 y 0 para 0/1
+- [ ] 1.2 Añadir en ese mismo fichero `applyStatusChange(counts, from, to)`: suma o resta una hecha y una abierta solo cuando el cambio entra en `done` o sale de él (decisión 3). Verificar con `npm run build` y, con el mismo script, sus tres casos (entrar en hecho, salir de hecho, moverse entre abiertos), y que aplicar `to → from` deshace exactamente `from → to`
 
 ## 2. El componente que pinta la cifra
 
@@ -25,10 +25,11 @@
 
 ## 5. Seguir las acciones propias
 
-- [ ] 5.1 En `handleChangeStatus`, aplicar `applyStatusChange` junto al cambio optimista de la fila y la inversa en el `catch` que la revierte, sin hacer nada si los recuentos son `null` (decisión 3). Verificar a mano *Marcar como hecha sube la cifra*, *Volver atrás desde hecho baja la cifra* y *Cambiar entre estados abiertos no mueve la cifra*
+- [ ] 5.1 En `handleChangeStatus`, aplicar `applyStatusChange` junto al cambio optimista de la fila y la inversa en el `catch` que la revierte, sin hacer nada si los recuentos son `null`, y aplicar la inversa solo si se aplicó la ida y la carga de recuentos sigue siendo la misma (decisión 3). Verificar a mano *Marcar como hecha sube la cifra*, *Volver atrás desde hecho baja la cifra* y *Cambiar entre estados abiertos no mueve la cifra*
 - [ ] 5.2 Verificar a mano *El cambio no cuela*: con el backend parado o la petición `PATCH .../status` bloqueada, marcar una tarea como hecha devuelve la fila y la cifra a como estaban
-- [ ] 5.3 En `handleCreate`, sumar una abierta cuando la creación responde bien. Verificar a mano *Crear suma al total*, también con el filtro en «Hecho», y *La primera fila llega* en un espacio vacío («0 de 1 tarea hecha · 0 %»)
+- [ ] 5.3 En `handleCreate`, sumar una abierta cuando la creación responde bien, solo si la carga de recuentos es la misma que al enviar. Verificar a mano *Crear suma al total*, también con el filtro en «Hecho», y *La primera fila llega* en un espacio vacío («0 de 1 tarea hecha · 0 %»)
 - [ ] 5.4 Verificar a mano *La última fila se va*: en la vista por defecto con una sola abierta, marcarla como hecha quita la fila y el indicador a la vez
+- [ ] 5.5 Verificar a mano que la cifra no se desfasa con un `PATCH` en vuelo: con la red ralentizada en las herramientas del navegador y el `PATCH` bloqueado para que falle, marcar una tarea como hecha y cambiar de filtro antes de que responda. Al fallar, la cifra es la que recargó el servidor, sin una tarea de menos
 
 ## 6. Cierre
 
