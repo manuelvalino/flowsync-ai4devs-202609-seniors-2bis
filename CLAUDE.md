@@ -146,6 +146,14 @@ El typecheck vive dentro de `npm run build`; el lint es **oxlint** (`.oxlintrc.j
 
 Stack: **Tailwind v4** (plugin de Vite, sin `tailwind.config.js`; los tokens viven en `src/index.css`), **shadcn/ui** (`components.json`, componentes generados en `src/components/ui/` — se traen con `npx shadcn@latest add <componente>` y no se editan a mano) y **react-router**. El alias `@/*` → `src/*` está declarado a la vez en `tsconfig.app.json` (sin `baseUrl`, deprecado en TS 6) y en `vite.config.ts`.
 
+### De dónde sale una pieza de interfaz nueva
+
+- **Lo que ya hay en el catálogo** (`src/components/ui/`): `alert`, `button`, `card`, `input`, `label`, `progress`. Esta lista se actualiza en el mismo cambio que añade una pieza.
+- **Una pieza que falta se trae con el CLI**, `npx shadcn@latest add <componente>`, y no se escribe a mano: ni un botón, ni una barra, ni un aviso hechos con `div` y clases. Después mira `git status`: el CLI puede instalar dependencias o cambiar imports por su cuenta (ver el `design.md` de `add-task-done-progress`, donde metió el paquete `cn`).
+- **Un fichero de `ui/` solo se retoca a mano si queda escrito por qué**, en el `design.md` del change. `progress.tsx` lleva dos retoques: `value` en el `Root` y el import de `cn`.
+- **Un elemento de interfaz escrito por su cuenta fuera de `ui/` es una decisión que se declara, no un descuido.** Si el catálogo ya sabe hacerlo, se usa el catálogo. Si no, o si hay una razón para no hacerlo, se dice en un comentario junto al elemento y en el `design.md` del change.
+- **Los colores salen de los tokens de `src/index.css`**, nunca a pelo. El hook `PostToolUse` `.claude/hooks/color-con-nombre.sh` avisa, sin bloquear, cuando un Write o un Edit en `frontend/src/` trae un hexadecimal o una clase de paleta cruda (`bg-blue-600`). Un script no ve más que eso; de dónde sale una pieza lo dice esta regla.
+
 Organización de `src/`:
 
 - `lib/api.ts` — único punto de contacto con el backend: envuelve `fetch`, desenvuelve el `{ data }` del serializer, adjunta el `Authorization: Bearer` y traduce los errores de VineJS/auth a `ApiError` con `message` ya en castellano y `fieldErrors` por campo. Toda llamada nueva a la API se añade aquí, no en los componentes.
