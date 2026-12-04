@@ -31,7 +31,14 @@ export function TaskProgress({ done, total }: TaskProgressProps) {
         {total === 1 ? 'tarea hecha' : 'tareas hechas'} ·{' '}
         <span className="text-foreground font-medium">{percent}&nbsp;%</span>
       </p>
-      <Progress value={percent} aria-labelledby={labelId} />
+      {/* Azul a pelo a propósito, pedido de forma explícita: no sale de los
+          tokens de index.css. Se aplica solo a esta barra, sobre el indicador,
+          sin tocar el `Progress` del catálogo. */}
+      <Progress
+        value={percent}
+        aria-labelledby={labelId}
+        className="*:data-[slot=progress-indicator]:bg-blue-600"
+      />
     </div>
   )
 }
