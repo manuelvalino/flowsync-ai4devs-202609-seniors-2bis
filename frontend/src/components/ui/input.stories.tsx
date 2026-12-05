@@ -22,6 +22,16 @@ export const Normal = meta.story({
   },
 })
 
+export const EscribirYBorrar = meta.story({
+  play: async ({ canvas, userEvent }) => {
+    const input = canvas.getByRole('textbox', { name: 'Título de la tarea' })
+    await userEvent.type(input, 'Preparar la demo')
+    await expect(input).toHaveValue('Preparar la demo')
+    await userEvent.clear(input)
+    await expect(input).toHaveValue('')
+  },
+})
+
 export const Deshabilitada = meta.story({
   args: { disabled: true, defaultValue: 'Preparar la demo' },
   play: async ({ canvas }) => {
