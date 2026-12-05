@@ -14,7 +14,7 @@ BACKEND  := backend
 FRONTEND := frontend
 
 .DEFAULT_GOAL := help
-.PHONY: test-unit test-e2e help setup start install env db-up db-down migrate seed db-readonly copia-produccion test clean
+.PHONY: test-unit test-e2e ui test-ui test-web help setup start install env db-up db-down migrate seed db-readonly copia-produccion test clean
 
 # La ayuda se genera a partir de los comentarios `## ...` de cada target, para
 # que no haya un segundo listado que mantener a mano y que pueda divergir.
@@ -123,6 +123,27 @@ test-unit: migrate ## Solo la suite unitaria (sin servidor ni base de datos)
 
 test-e2e: migrate ## Solo la suite funcional: peticiones HTTP reales contra la base de pruebas
 	@cd $(BACKEND) && node ace test functional
+
+# ---------------------------------------------------------------------------
+# frontend: catálogo de componentes y navegador
+# ---------------------------------------------------------------------------
+
+# Storybook sobre frontend/src/components/ui/*.stories.tsx. Ctrl-C para pararlo.
+ui: ## Arranca el catálogo de componentes (Storybook) en http://localhost:6006
+	@cd $(FRONTEND) && npm run storybook
+
+# Cada historia se renderiza en Chromium headless (proyecto `storybook` de
+# vite.config.ts) y pasa su `play` y las comprobaciones de accesibilidad.
+test-ui: ## Comprueba las historias del catálogo, sin ventana
+	@cd $(FRONTEND) && npx vitest run --project=storybook
+
+# El recorrido de navegador vive en frontend/ con su playwright.config.ts. Hasta
+# que exista, el target lo dice en vez de fallar con un error de Playwright.
+test-web: ## Corre el recorrido de navegador (Playwright) contra la app
+	@if [ ! -f $(FRONTEND)/playwright.config.ts ]; then \
+		echo "❌ Todavía no hay recorrido de navegador: falta $(FRONTEND)/playwright.config.ts."; exit 1; \
+	fi
+	@cd $(FRONTEND) && npx playwright test
 
 # ---------------------------------------------------------------------------
 # start
