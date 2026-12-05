@@ -14,7 +14,7 @@ BACKEND  := backend
 FRONTEND := frontend
 
 .DEFAULT_GOAL := help
-.PHONY: test-unit test-e2e ui test-ui test-web help setup start install env db-up db-down migrate seed db-readonly copia-produccion test clean
+.PHONY: test-unit test-e2e ui test-ui test-web hooks help setup start install env db-up db-down migrate seed db-readonly copia-produccion test clean
 
 # La ayuda se genera a partir de los comentarios `## ...` de cada target, para
 # que no haya un segundo listado que mantener a mano y que pueda divergir.
@@ -32,6 +32,13 @@ help: ## Muestra esta ayuda
 setup: install env migrate ## Deja el proyecto listo para arrancar
 	@echo ""
 	@echo "✅ Setup completado. Arranca todo con: make start"
+
+# Los hooks de git no viajan en el clon: cada clon los activa una vez apuntando
+# git a .githooks/, que sí está versionada. Hoy hay uno, pre-push (make test-ui).
+hooks: ## Activa los hooks de git del repo (.githooks/, pre-push con make test-ui)
+	@git config core.hooksPath .githooks
+	@echo "🪝 Hooks de git activados desde .githooks/ (pre-push: make test-ui)."
+	@echo "   Para saltarlo en un push concreto: git push --no-verify"
 
 install:
 	@command -v node >/dev/null 2>&1 || { echo "❌ Node.js no está instalado."; exit 1; }
