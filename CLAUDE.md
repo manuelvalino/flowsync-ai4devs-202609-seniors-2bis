@@ -148,7 +148,7 @@ Stack: **Tailwind v4** (plugin de Vite, sin `tailwind.config.js`; los tokens viv
 
 ### De dónde sale una pieza de interfaz nueva
 
-- **Lo que ya hay en el catálogo** (`src/components/ui/`): `alert`, `button`, `card`, `input`, `label`, `progress`. Esta lista se actualiza en el mismo cambio que añade una pieza.
+- **Lo que ya hay en el catálogo** (`src/components/ui/`): `alert`, `avatar`, `button`, `card`, `input`, `label`, `progress`. Esta lista se actualiza en el mismo cambio que añade una pieza.
 - **Una pieza que falta se trae con el CLI**, `npx shadcn@latest add <componente>`, y no se escribe a mano: ni un botón, ni una barra, ni un aviso hechos con `div` y clases. Después mira `git status`: el CLI puede instalar dependencias o cambiar imports por su cuenta (ver el `design.md` de `add-task-done-progress`, donde metió el paquete `cn`).
 - **Un fichero de `ui/` solo se retoca a mano si queda escrito por qué**, en el `design.md` del change. `progress.tsx` lleva dos retoques: `value` en el `Root` y el import de `cn`.
 - **Un elemento de interfaz escrito por su cuenta fuera de `ui/` es una decisión que se declara, no un descuido.** Si el catálogo ya sabe hacerlo, se usa el catálogo. Si no, o si hay una razón para no hacerlo, se dice en un comentario junto al elemento y en el `design.md` del change.
