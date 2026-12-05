@@ -1,0 +1,60 @@
+# Publica el Storybook del frontend en Chromatic en cada pull request, para ver
+# cómo queda cada historia del catálogo y comparar contra la última aceptada.
+#
+# Necesita el secreto `CHROMATIC_PROJECT_TOKEN` dado de alta en el repositorio
+# (el token del proyecto en Chromatic). No vive en ningún fichero.
+name: chromatic
+
+on:
+  pull_request:
+
+# Solo lee el repositorio para construir el Storybook. El resultado lo publica
+# la acción en Chromatic con el token del proyecto, no con permisos de GitHub.
+permissions:
+  contents: read
+
+# Si llegan dos pushes seguidos al mismo PR, solo interesa el último.
+concurrency:
+  group: chromatic-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  chromatic:
+    name: Storybook en Chromatic
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    # Un PR desde un fork no recibe los secretos del repositorio: sin
+    # `CHROMATIC_PROJECT_TOKEN`, la acción fallaría sin explicar por qué, y un
+    # rojo que no depende del cambio enseña a ignorar este trabajo. Se salta
+    # limpiamente, con el mismo `if:` que `revisor.yml`.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # Chromatic recorre el historial de git para encontrar la versión
+          # aceptada con la que comparar. Con un clon superficial no la encuentra.
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      # `--legacy-peer-deps`, como en local: las dependencias de Storybook no
+      # casan sus peers con las versiones del proyecto.
+      - name: Instalar dependencias del frontend
+        run: npm ci --legacy-peer-deps
+
+      # Construye el Storybook con el script `build-storybook` de
+      # frontend/package.json y lo sube a Chromatic.
+      - uses: chromaui/action@v18
+        with:
+          workingDir: frontend
+          projectToken: ${{ secrets.CHROMATIC_PROJECT_TOKEN }}
